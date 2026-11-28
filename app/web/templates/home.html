@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}KAANIX Home · Restaurant POS{% endblock %}
+{% block content %}
+<section class="workspace-hero">
+  <span class="breadcrumb">KAANIX Restaurant / Home</span>
+  <h1>Welcome, {{ current_user.display_name }}</h1>
+  <p>Choose an operational workspace. Opening a workspace is navigation only; it does not change an order, session, payment, ticket or stock record.</p>
+</section>
+<section class="workspace-grid" aria-label="Restaurant workspaces">
+  {% if current_user.role in ('OWNER','ADMIN','MANAGER') and current_user.permission_preset not in ('ACCOUNTANT','READ_ONLY') %}
+  <a class="workspace-card" href="{{ url_for('pos_page') }}">
+    <span class="workspace-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M7 9h5M7 13h3M15 9h2M15 13h2"/></svg></span>
+    <h2>POS</h2><p>Take orders, bill customers and manage the till</p><span class="workspace-go">Open workspace →</span>
+  </a>
+  <a class="workspace-card" href="{{ url_for('dine_in_page') }}">
+    <span class="workspace-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v5H4z"/><path d="M7 15v5M17 15v5M8 7h8"/></svg></span>
+    <h2>Tables / Order Taking</h2><p>Manage tables, guests and dine-in orders</p><span class="workspace-go">Open workspace →</span>
+  </a>
+  <a class="workspace-card" href="{{ url_for('connected_kds_page') }}">
+    <span class="workspace-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14"/><path d="M7 20V9a5 5 0 0 1 10 0v11"/><path d="M10 4h4"/></svg></span>
+    <h2>Kitchen KDS</h2><p>View and prepare kitchen orders</p><span class="workspace-go">Open workspace →</span>
+  </a>
+  {% endif %}
+  {% if current_user.permission_preset != 'CASHIER' %}
+  <a class="workspace-card" href="{{ url_for('products_page') }}">
+    <span class="workspace-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 12 3l8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></span>
+    <h2>Inventory</h2><p>Manage stock, recipes and purchasing</p><span class="workspace-go">Open workspace →</span>
+  </a>
+  <a class="workspace-card" href="{{ url_for('business_dashboard') }}">
+    <span class="workspace-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+    <h2>Management &amp; Reports</h2><p>Reports, customers, vendors and business controls</p><span class="workspace-go">Open workspace →</span>
+  </a>
+  {% endif %}
+  {% if current_user.role in ('OWNER','ADMIN') and current_user.permission_preset != 'CASHIER' %}
+  <a class="workspace-card" href="{{ url_for('users_page') }}">
+    <span class="workspace-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 1 0-1.6-5.5M16 14c2.9.4 5 2.8 5 5.7"/></svg></span>
+    <h2>Team &amp; Access</h2><p>Manage staff, roles and access</p><span class="workspace-go">Open workspace →</span>
+  </a>
+  {% endif %}
+</section>
+{% endblock %}
