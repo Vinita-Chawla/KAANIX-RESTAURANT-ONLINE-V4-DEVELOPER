@@ -13,6 +13,7 @@ from functools import wraps
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 import click
+from markupsafe import Markup, escape
 from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session as browser_session, url_for
 from sqlalchemy import Numeric, and_, cast, func, inspect, or_, select, text
 
@@ -21,7 +22,7 @@ from .models import (Branch, CloudLoginAttempt, CloudPaymentAllocation, CloudPos
                      FinancialLine, FinancialProjection, InventoryCategory, MasterProjection,
                      ProductBarcode, ReceivedEvent, SecurityAudit, StockMovement, VendorLedgerEntry, now_utc)
 from .cloud_pos import SaleValidationError, WRITE_ROLES, create_cloud_sale
-from .payment_methods import configured_methods
+from .payment_methods import configured_methods, pos_payment_options
 from .discounts import configured_discount_presets
 from .receipt_sharing import (normalize_pakistan_mobile, receipt_whatsapp_message,
                               refund_whatsapp_message, whatsapp_handoff_url)
@@ -46,6 +47,12 @@ from .release import ASSET_VERSION
 
 
 passwords = PasswordHasher()
+
+
+def ui_icon(name, class_name=""):
+    """Render an icon from the vendored Lucide sprite (templates/_icon_sprite.html)."""
+    css = ("i " + str(class_name)).strip()
+    return Markup('<svg class="%s" aria-hidden="true" focusable="false"><use href="#i-%s"></use></svg>') % (css, escape(name))
 ROLES = set(ROLE_LABELS)
 ADMIN_ROLES = {"OWNER", "ADMIN"}
 PAGE_SIZE = 25
@@ -109,8 +116,10 @@ def create_web_app(engine=None, environment=None, session_secret=None):
     if not secret: secret = secrets.token_urlsafe(32)
 
     app = Flask(__name__, template_folder="web/templates", static_folder="web/static")
+    app.jinja_env.globals["icon"] = ui_icon
     app.config.update(
         SECRET_KEY=secret, DEBUG=False, TESTING=environment == "test", ENVIRONMENT=environment,
+        TEMPLATES_AUTO_RELOAD=environment in {"development", "test"},
         SESSION_COOKIE_NAME="kaanix_web_session", SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SECURE=environment in {"staging", "production"}, SESSION_COOKIE_SAMESITE="Lax",
         PERMANENT_SESSION_LIFETIME=timedelta(minutes=max(5, min(int(os.environ.get("KAANIX_WEB_SESSION_MINUTES", "30")), 1440))),
@@ -342,7 +351,7 @@ def create_web_app(engine=None, environment=None, session_secret=None):
             Branch.id.in_(ids),Branch.is_active.is_(True)).order_by(Branch.name)).all()
         settings=db().scalar(select(CompanySettings).where(CompanySettings.company_id==g.web_user.company_id))
         pos_settings=(settings.pos if settings else {}) or {}
-        return render_template("pos.html", branches=branches,payment_methods=[m for m in configured_methods(pos_settings) if m["enabled"]],discount_presets=configured_discount_presets(pos_settings))
+        return render_template("pos.html", branches=branches,payment_methods=[m for m in configured_methods(pos_settings) if m["enabled"]],payment_options=pos_payment_options(pos_settings),discount_presets=configured_discount_presets(pos_settings))
 
     @app.get("/offline-pos-shell")
     def offline_pos_shell():

@@ -6,6 +6,7 @@
   const indicator = document.getElementById("kds-live-indicator");
   const indicatorText = indicator.querySelector("span");
   const soundToggle = document.getElementById("kds-sound-toggle");
+  const typeTabs = document.getElementById("kds-type-tabs");
   const visibleInterval = 5000;
   const hiddenInterval = 30000;
   let signature = root.dataset.signature || "";
@@ -15,10 +16,30 @@
   let actionInFlight = false;
   let failures = 0;
   let audioContext = null;
+  let selectedType = "";
+
+  // Display only: polling and new-ticket alerts still cover every order type.
+  function applyTypeFilter() {
+    board.querySelectorAll(".kds-column, .kds-history-grid").forEach(group => {
+      let visible = 0;
+      group.querySelectorAll(".kds-ticket").forEach(ticket => {
+        ticket.hidden = selectedType !== "" && ticket.dataset.orderType !== selectedType;
+        if (!ticket.hidden) visible += 1;
+      });
+      const count = group.querySelector(":scope > header b");
+      if (count) count.textContent = visible;
+      group.querySelector("[data-kds-empty]").hidden = visible > 0;
+    });
+  }
 
   function setIndicator(state, message) {
     indicator.className = "kds-live-indicator " + state;
     indicatorText.textContent = message;
+  }
+  function setSoundToggle(enabled) {
+    soundToggle.querySelector("span").textContent = enabled ? "New-ticket sound on" : "Enable new-ticket sound";
+    soundToggle.querySelector("use").setAttribute("href", enabled ? "#i-volume-2" : "#i-volume-x");
+    soundToggle.setAttribute("aria-pressed", String(enabled));
   }
   function schedule(delay) {
     window.clearTimeout(timer);
@@ -47,6 +68,7 @@
       const hasNewTicket = root.dataset.view === "active" && [...nextIds].some(id => !knownIds.has(id));
       if (payload.signature !== signature) {
         board.innerHTML = payload.html;
+        applyTypeFilter();
         signature = payload.signature;
         root.dataset.signature = signature;
       }
@@ -86,6 +108,16 @@
       actionInFlight = false;
     }
   }
+  typeTabs.addEventListener("click", event => {
+    const tab = event.target.closest("button[data-type]");
+    if (!tab) return;
+    selectedType = tab.dataset.type;
+    typeTabs.querySelectorAll("button").forEach(button => {
+      button.classList.toggle("active", button === tab);
+      button.setAttribute("aria-pressed", String(button === tab));
+    });
+    applyTypeFilter();
+  });
   board.addEventListener("click", event => {
     const button = event.target.closest("button.kds-action");
     if (button) transition(button);
@@ -93,13 +125,13 @@
   if (soundToggle) soundToggle.addEventListener("click", async () => {
     if (audioContext) {
       await audioContext.close(); audioContext = null;
-      soundToggle.textContent = "Enable new-ticket sound"; soundToggle.setAttribute("aria-pressed", "false");
+      setSoundToggle(false);
       return;
     }
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) { soundToggle.hidden = true; return; }
     audioContext = new AudioContext(); await audioContext.resume();
-    soundToggle.textContent = "New-ticket sound on"; soundToggle.setAttribute("aria-pressed", "true");
+    setSoundToggle(true);
   });
   document.addEventListener("visibilitychange", () => schedule(document.hidden ? hiddenInterval : 250));
   window.addEventListener("online", () => schedule(100));

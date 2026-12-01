@@ -37,7 +37,7 @@ def _period():
     if start>end or (end-start).days>3660:abort(422,"Invalid date range")
     begin=datetime.combine(start,time.min,zone).astimezone(timezone.utc)
     finish=datetime.combine(end+timedelta(days=1),time.min,zone).astimezone(timezone.utc)
-    return {"key":kind,"start":start,"end":end,"begin":begin,"finish":finish,
+    return {"key":kind,"today":today,"start":start,"end":end,"begin":begin,"finish":finish,
         "label":start.strftime("%d %b %Y") if start==end else f"{start:%d %b %Y} – {end:%d %b %Y}","timezone":str(zone)}
 
 def _csv_value(value):
